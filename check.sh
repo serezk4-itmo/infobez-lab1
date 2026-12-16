@@ -3,11 +3,13 @@ set -euo pipefail
 tmp=$(mktemp -d)
 export JWT_SECRET=$(openssl rand -hex 32)
 export DEMO_PASSWORD=$(openssl rand -hex 16)
+export PORT=18763
 export DB_PATH="$tmp/notes.db"
 build/install/notes/bin/notes &
 pid=$!
 trap 'kill "$pid" || true; rm -rf "$tmp"' EXIT
-base=http://127.0.0.1:8080
+# Use a separate port for the temporary database.
+base=http://127.0.0.1:$PORT
 for i in {1..60}; do
   kill -0 "$pid"
   if [[ -f "$DB_PATH" ]] && curl -s -o /dev/null "$base/api/data"; then break; fi

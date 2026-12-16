@@ -1,6 +1,6 @@
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
-import io.ktor.http.HttpStatusCode.*
+import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.gson.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -28,11 +28,11 @@ fun main() {
     require(secret.toByteArray().size >= 32)
     val algorithm = Algorithm.HMAC256(secret)
     val db = Database(System.getenv("DB_PATH") ?: "notes.db", requireNotNull(System.getenv("DEMO_PASSWORD")))
-    embeddedServer(CIO, host = "127.0.0.1", port = 8080) {
+    embeddedServer(CIO, host = "127.0.0.1", port = System.getenv("PORT")?.toInt() ?: 8081) {
         install(ContentNegotiation) { gson() }
         install(RequestBodyLimit) { bodyLimit { 65536L } }
         install(StatusPages) {
-            exception<BadRequestException> { call, _ -> call.respond(BadRequest) }
+            exception<BadRequestException> { call, _ -> call.respond(HttpStatusCode.BadRequest) }
         }
         install(Authentication) {
             jwt {
@@ -44,9 +44,9 @@ fun main() {
             post("/auth/login") {
                 val (login, password) = call.receive<Credentials>()
                 if (login.isNullOrBlank() || password.isNullOrEmpty() || password.toByteArray().size > 72)
-                    return@post call.respond(BadRequest)
+                    return@post call.respond(HttpStatusCode.BadRequest)
                 if (!withContext(Dispatchers.IO) { db.valid(login, password) })
-                    return@post call.respond(Unauthorized)
+                    return@post call.respond(HttpStatusCode.Unauthorized)
                 val token = JWT.create().withIssuer("notes").withSubject(login)
                     .withExpiresAt(Instant.now().plusSeconds(3600)).sign(algorithm)
                 call.respond(mapOf("token" to token))
@@ -60,10 +60,10 @@ fun main() {
                     }
                     post {
                         val text = call.receive<Note>().text
-                        if (text.isNullOrBlank() || text.length > 4000) return@post call.respond(BadRequest)
+                        if (text.isNullOrBlank() || text.length > 4000) return@post call.respond(HttpStatusCode.BadRequest)
                         val owner = call.owner()
                         withContext(Dispatchers.IO) { db.add(owner, text) }
-                        call.respond(Created, Note(text.escapeHTML()))
+                        call.respond(HttpStatusCode.Created, Note(text.escapeHTML()))
                     }
                 }
             }
