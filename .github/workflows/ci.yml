@@ -35,13 +35,14 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/odc.zip" https://github.com/dependency-check/DependencyCheck/releases/download/v13.1.0/dependency-check-13.1.0-release.zip
           echo "978733c2db2c55f60638deb2ea35f5dd05873e8417f408493f1e54aa7b4a525d  $RUNNER_TEMP/odc.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/odc.zip" -d "$RUNNER_TEMP"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/odc-data
           key: odc-13.1.0-${{ github.run_id }}
           restore-keys: odc-13.1.0-
       - name: SCA • OWASP Dependency-Check
         run: |
+          mkdir -p build/reports/odc "$RUNNER_TEMP/odc-data"
           "$RUNNER_TEMP/dependency-check/bin/dependency-check.sh" \
             --project notes --scan build/install/notes/lib \
             --data "$RUNNER_TEMP/odc-data" \
