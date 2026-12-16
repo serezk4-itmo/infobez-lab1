@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+build/
+.idea/
+*.db*
+.env
+*.pdf
+LAB1_REQUIREMENTS.md
+.DS_Store
