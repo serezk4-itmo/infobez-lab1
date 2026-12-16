@@ -45,3 +45,13 @@ curl -i "$url/api/data"
 При каждом push и pull request GitHub Actions запускает Semgrep с правилами p/kotlin (SAST), сборку, проверку API и OWASP Dependency-Check (SCA). Сканер проверяет JAR-файлы из `build/install/notes/lib` по данным NVD. Находки Semgrep и уязвимости с оценкой CVSS от 9 блокируют сборку.
 
 В [GitHub Actions](https://github.com/serezk4-itmo/infobez-lab1/actions/workflows/ci.yml) откройте запуск и скачайте артефакты `semgrep` (JSON) и `dependency-check` (HTML и JSON).
+
+## Результаты сканирования
+
+[Проверка до обновления библиотеки](https://github.com/serezk4-itmo/infobez-lab1/actions/runs/49753464981) показала 0 замечаний Semgrep. Dependency-Check остановил сборку из-за [CVE-2026-53914](https://nvd.nist.gov/vuln/detail/CVE-2026-53914). Сканер сопоставил kotlin-reflect 2.3.21 с проблемой в кеше сборки Kotlin. В приложении версию kotlin-reflect подняли до 2.5.0, как у плагина Kotlin.
+
+![Журнал Semgrep в GitHub Actions](docs/semgrep.png)
+
+![Отчёт Dependency-Check до обновления kotlin-reflect](docs/dependency-check-before.png)
+
+Два предупреждения среднего уровня для ktor-io и ktor-utils относятся к [CVE-2021-4277](https://nvd.nist.gov/vuln/detail/CVE-2021-4277). В описании указан скрипт screenshot_sync проекта fredsmith/utils. К библиотекам Ktor он не относится. Предупреждения оставлены в отчёте без исключений.

@@ -8,6 +8,7 @@ kotlin { jvmToolchain(21) }
 application { mainClass = "MainKt" }
 
 dependencies {
+    implementation(kotlin("reflect"))
     for (module in listOf("server-cio", "server-auth-jwt", "server-content-negotiation",
         "serialization-gson", "server-status-pages", "server-body-limit")) {
         implementation("io.ktor:ktor-$module:3.6.2")
