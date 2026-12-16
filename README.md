@@ -42,4 +42,6 @@ curl -i "$url/api/data"
 
 `./gradlew installDist && bash check.sh` запускает сервер на порту 18763 с временной базой и проверяет ответы через curl. Скрипт удаляет базу после завершения.
 
-При push и pull request GitHub Actions запускает Semgrep с правилами p/kotlin (SAST), сборку, проверку API и Trivy для зависимостей из `gradle.lockfile` (SCA). Отчёты JSON доступны в артефактах semgrep и trivy. Находки Semgrep и критические уязвимости Trivy блокируют успешное завершение CI.
+При каждом push и pull request GitHub Actions запускает Semgrep с правилами p/kotlin (SAST), сборку, проверку API и OWASP Dependency-Check (SCA). Сканер проверяет JAR-файлы из `build/install/notes/lib` по данным NVD. Находки Semgrep и уязвимости с оценкой CVSS от 9 блокируют сборку.
+
+В [GitHub Actions](https://github.com/serezk4-itmo/infobez-lab1/actions/workflows/ci.yml) откройте запуск и скачайте артефакты `semgrep` (JSON) и `dependency-check` (HTML и JSON).

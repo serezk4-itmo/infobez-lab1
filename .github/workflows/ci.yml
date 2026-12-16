@@ -30,20 +30,33 @@ jobs:
           cache: gradle
       - run: ./gradlew installDist
       - run: bash check.sh
-      - uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln
-          list-all-pkgs: true
-          format: json
-          output: sca.json
-      - name: SCA • Trivy
+      - name: Install OWASP Dependency-Check
         run: |
-          jq -er '[.Results[].Vulnerabilities[]?] as $v | "### Trivy · JVM\nPackages: \([.Results[].Packages[]?]|length) · Vulnerabilities: \($v|length) · Critical: \([$v[]|select(.Severity=="CRITICAL")]|length)"' sca.json | tee -a "$GITHUB_STEP_SUMMARY"
-          jq -e '([.Results[].Packages[]?]|length)>0 and all(.Results[].Vulnerabilities[]?; .Severity!="CRITICAL")' sca.json
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/odc.zip" https://github.com/dependency-check/DependencyCheck/releases/download/v13.1.0/dependency-check-13.1.0-release.zip
+          echo "978733c2db2c55f60638deb2ea35f5dd05873e8417f408493f1e54aa7b4a525d  $RUNNER_TEMP/odc.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/odc.zip" -d "$RUNNER_TEMP"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/odc-data
+          key: odc-13.1.0-${{ github.run_id }}
+          restore-keys: odc-13.1.0-
+      - name: SCA • OWASP Dependency-Check
+        run: |
+          "$RUNNER_TEMP/dependency-check/bin/dependency-check.sh" \
+            --project notes --scan build/install/notes/lib \
+            --data "$RUNNER_TEMP/odc-data" \
+            --nvdDatafeed 'https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz' \
+            --format HTML --format JSON --out build/reports/odc --failOnCVSS 9
+      - name: Dependency report
+        if: always() && hashFiles('build/reports/odc/dependency-check-report.json') != ''
+        run: |
+          jq -er '
+            .dependencies | select(length > 0) |
+            "### OWASP Dependency-Check\nDependencies: \(length) · Vulnerabilities: \([.[].vulnerabilities[]?.name] | unique | length) · Critical: \([.[].vulnerabilities[]? | select(.severity == "CRITICAL") | .name] | unique | length)"
+          ' build/reports/odc/dependency-check-report.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: trivy
-          path: sca.json
+          name: dependency-check
+          path: build/reports/odc/
+          if-no-files-found: error
