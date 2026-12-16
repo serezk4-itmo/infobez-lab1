@@ -33,7 +33,7 @@ jobs:
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
-          scan-ref: build/install/notes/lib
+          scan-ref: .
           scanners: vuln
           list-all-pkgs: true
           format: json
